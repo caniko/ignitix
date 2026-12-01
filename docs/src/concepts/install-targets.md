@@ -1,25 +1,23 @@
 # Install Targets
 
-Install targets describe hosts that can be reached through one or more install
-routes. A target binds host metadata to a selected install medium and a target
-NixOS configuration.
+An install target binds host metadata to an install medium and target NixOS
+configuration for a host with one or more routes.
 
-The install target module exposes host-first wrappers:
+Host-first wrappers:
 
-- `install` for `nixos-anywhere` installs
-- `smount` for mounting an existing disko layout through installer media
-- `rescue` for mounting and reinstalling into an existing layout
-- `probe-hardware` for hardware report capture
-- `disk-diagnose` for boot-media diagnostics
-- `unlock-luks` for a verified, local Iced passphrase prompt that unlocks an
-  encrypted target through SSH without placing the passphrase in arguments,
-  environment variables, or files
-- `enroll-tpm2-pin` for guarded TPM2+pcrlock enrollment using masked local
+- `install`: `nixos-anywhere` installs
+- `smount`: mount existing disko layout via installer media
+- `rescue`: mount and reinstall into existing layout
+- `probe-hardware`: capture hardware reports
+- `disk-diagnose`: boot-media diagnostics
+- `unlock-luks`: unlock encrypted targets over verified SSH using a local Iced
+  prompt (no passphrase in arguments, environment variables, or files)
+- `enroll-tpm2-pin`: guarded TPM2+pcrlock enrollment with masked local
   passphrase and PIN fields
 
 ## Boot-media CLI
 
-Run the CLI from Ignitix and point it at a consumer flake that imports
+The Ignitix CLI expects a consumer flake importing
 `ignitix.flakeModules.install-targets`:
 
 ```bash
@@ -28,74 +26,65 @@ nix run github:caniko/ignitix#ignitix-bootmedia -- diagnose --flake /path/to/con
 nix run github:caniko/ignitix#ignitix-bootmedia -- report report.json
 ```
 
-`--flake` defaults to the current directory. For `install`, arguments after
-`--` go to `nixos-anywhere`. Diagnosis mounts the installed system by default;
-use `--no-mount` to probe only the live media. `report -` reads from stdin.
-`diagnose` and `report` both accept `--json`; diagnosis preserves the
-collector's exit status even when it prints a valid failure report.
+`--flake` defaults to the current directory. `install` forwards arguments after
+`--` to `nixos-anywhere`. Diagnosis mounts the installed system by default;
+`--no-mount` probes only live media. `report -` reads stdin. `diagnose` and
+`report` accept `--json`. `diagnose` preserves the collector's exit status even
+when it prints a valid failure report.
 
-For a local path or `path:` flake, Bootmedia writes a relative automatic
-hardware-report path under that flake directory. For other flake references,
-relative report paths remain relative to the caller. Explicit `nixos-anywhere`
-arguments are still interpreted from the caller's directory.
+For local path or `path:` flakes, automatic relative hardware-report paths
+resolve under the flake directory. For other flake references, relative report
+paths resolve under the caller's directory. Explicit `nixos-anywhere` arguments
+always resolve under the caller's directory.
 
 ## Routes
 
-Routes are semantic names such as `lan`, `usb`, or `vpn`. Each route resolves a
-target host from explicit route data, media endpoints, or downstream host
-metadata.
+Named routes (`lan`, `usb`, `vpn`, etc.) resolve hosts from explicit route
+data, media endpoints, or downstream host metadata.
 
 ## Verified bootstrap identity
 
-For public/cloud installation, set
+For public/cloud installs, set
 `ignitix.installTargets.<name>.nixosAnywhere.bootstrapHostKey` to the installer's
-one-line ED25519 public host key after verifying it through the provider console
-or another independently authenticated channel. It is the bootstrap key, not the
-future installed host's key. Verify a new installer identity again if that
-environment generates new keys on reboot.
+one-line ED25519 public host key, not the runtime key. Verify first via the
+provider console or another independently authenticated channel; reverify if
+reboot changes installer keys.
 
-The resolved target pins that key under a route-independent host alias in an
-immutable `known_hosts` file. Install preflights, the install engine, hardware
-probes, mount/rescue connections and consumers of `installTargetsResolved` all
-receive strict host-key checking, public-key-only authentication and fresh SSH
-connections. Extra `nixosAnywhere.sshOptions` and media defaults follow the trust
-options so they cannot replace the pin. The caller must already have a usable
-administrative SSH key; pinning a server key does not supply login credentials.
+The resolved target pins the key under a route-independent host alias in
+immutable `known_hosts`. Install preflights, the engine, hardware probes,
+mount/rescue, and `installTargetsResolved` consumers get strict host-key
+checking, public-key-only authentication, and fresh SSH. Trust options precede
+extra `nixosAnywhere.sshOptions` and media defaults, blocking overrides. The
+caller must already have a usable administrative SSH key; pinning a server key
+supplies no login credentials.
 
-Ignitix patches its pinned `nixos-anywhere` so caller SSH options precede its
-insecure first-install defaults. The regression check uses the actual argument
-parser and `ssh -G`; it verifies both the legacy defaults and the pinned policy
-against later conflicting options. Bootstrap pinning fails closed if kexec
-changes the server identity. Test that continuity with the chosen installer
-before relying on unattended installation.
+Ignitix patches pinned `nixos-anywhere` so caller SSH options precede insecure
+first-install defaults. The regression check tests legacy defaults and pinned
+policy against later conflicts using the real argument parser and `ssh -G`.
+Pinning fails closed if kexec changes the server key. Test continuity with your
+installer before relying on unattended installs.
 
-After installation, read and enroll the installed runtime key over the verified
-bootstrap connection, rekey runtime secrets, install the refreshed generation,
-and verify recovery before rebooting. A null bootstrap key retains the legacy
-first-install policy.
+After install: read and enroll the runtime key over verified bootstrap SSH,
+rekey runtime secrets, install the refreshed generation, and verify recovery
+before rebooting. A null bootstrap key keeps legacy first-install policy.
 
-`flakeAttr` may name any entry under `nixosConfigurations`, not only the
-install target name. This is useful for downstream flakes that expose a
-separate build-oriented configuration for the same host, such as a cross-build
-configuration used from a faster native builder.
-
-The selected configuration must be install-compatible with `nixos-anywhere`.
-At minimum it needs:
+`flakeAttr` accepts any `nixosConfigurations` entry, including a cross-build
+for the same host on a faster native builder. The selected configuration must
+be install-compatible with `nixos-anywhere`. At minimum it needs:
 
 - `config.system.build.toplevel`
-- `config.system.build.diskoScript` or `config.system.build.diskoScriptNoDeps`,
-  depending on the selected install-media wrapper options
-- `config.disko.devices.disk` for Ignitix's disk preflight
+- `config.system.build.diskoScript` or `config.system.build.diskoScriptNoDeps`
+  (per install-media wrapper options)
+- `config.disko.devices.disk` (Ignitix disk preflight)
 
-For example, a target named `example-host` can install `.#example-host-cross` by
-setting:
+To install `.#example-host-cross` for `example-host`:
 
 ```nix
 ignitix.installTargets.example-host.flakeAttr = "example-host-cross";
 ```
 
-Unlocking requires the target route, the expected ED25519 fingerprint shown on
-the installer console, and the LUKS UUID:
+To unlock, supply the route, expected ED25519 fingerprint from the installer
+console, and LUKS UUID:
 
 ```console
 nix run .#unlock-luks -- usb example-host -- \
@@ -104,10 +93,9 @@ nix run .#unlock-luks -- usb example-host -- \
   --mapper cryptroot
 ```
 
-The expected fingerprint is intentionally supplied for each invocation because
-installer media normally generates an ephemeral SSH host key at boot. Ignitix
-compares it before showing the passphrase prompt and pins the matching key for
-the SSH connection.
+Supply the fingerprint each time: installer media normally generates an
+ephemeral SSH host key at boot. Ignitix checks it before prompting and pins the
+matching key for SSH.
 
 TPM2+PIN enrollment uses the same route and host-key pinning:
 
@@ -117,8 +105,7 @@ nix run .#enroll-tpm2-pin -- usb example-host -- \
   --device-uuid 00000000-0000-0000-0000-000000000000
 ```
 
-Install `packages.ignitix-unlock-luks` on the target so the default helper path
-`/run/current-system/sw/bin/ignitix-unlock-luks` exists. The helper refuses to
-prompt unless Secure Boot is enabled in user mode, the pcrlock policy exists,
-the UUID names a LUKS2 block device with a password slot, and no TPM token is
-already enrolled.
+Install `packages.ignitix-unlock-luks` on the target to provide the default
+helper path `/run/current-system/sw/bin/ignitix-unlock-luks`. The helper
+prompts only with Secure Boot enabled in user mode, a pcrlock policy, a UUID
+naming a LUKS2 block device with a password slot, and no enrolled TPM token.
