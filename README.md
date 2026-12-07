@@ -17,20 +17,22 @@ Add `ignitix` and import its install-media module:
 
 ```nix
 {
-  inputs.ignitix.url = "git+https://github.com/caniko/ignitix.git";
-
-  outputs = {
-    ignitix,
-    ...
-  }: {
-    imports = [
-      ignitix.flakeModules."install-media"
-    ];
+  inputs = {
+    flake-parts.url = "github:hercules-ci/flake-parts";
+    ignitix.url = "git+https://github.com/caniko/ignitix.git";
   };
+
+  outputs = inputs:
+    inputs.flake-parts.lib.mkFlake { inherit inputs; } {
+      systems = [ "aarch64-linux" "x86_64-linux" ];
+      imports = [
+        inputs.ignitix.flakeModules."install-media"
+      ];
+    };
 }
 ```
 
-Build the bundled fixture image:
+From an Ignitix checkout, build the bundled fixture image:
 
 ```sh
 nix build .#example-rockpro64
@@ -74,9 +76,10 @@ on `RXD`.
 nix develop
 nix flake check
 nix build .#site
+nix build .#docs
 ```
 
-`.#site` combines the Zola website and mdBook docs into a static site.
+`.#site` builds the Plinth website and `.#docs` builds the mdBook documentation.
 
 ## License
 

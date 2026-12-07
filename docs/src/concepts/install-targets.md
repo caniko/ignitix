@@ -17,8 +17,9 @@ Host-first wrappers:
 
 ## Boot-media CLI
 
-The Ignitix CLI expects a consumer flake importing
-`ignitix.flakeModules.install-targets`:
+`install` and `diagnose` expect a consumer flake importing
+`ignitix.flakeModules.install-targets` (`report` reads a JSON file or stdin
+without evaluating a consumer flake):
 
 ```bash
 nix run github:caniko/ignitix#ignitix-bootmedia -- install --flake /path/to/consumer usb my-host --build-on split
@@ -106,6 +107,8 @@ nix run .#enroll-tpm2-pin -- usb example-host -- \
 ```
 
 Install `packages.ignitix-unlock-luks` on the target to provide the default
-helper path `/run/current-system/sw/bin/ignitix-unlock-luks`. The helper
-prompts only with Secure Boot enabled in user mode, a pcrlock policy, a UUID
-naming a LUKS2 block device with a password slot, and no enrolled TPM token.
+helper path `/run/current-system/sw/bin/ignitix-unlock-luks`. The remote helper
+runs preflight checks and reads credentials from stdin (it never prompts); the
+local client prompts only after the remote preflight confirms Secure Boot is
+enabled in user mode, a pcrlock policy is present, the UUID names a LUKS2 block
+device with a password slot, and no TPM token is already enrolled.
