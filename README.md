@@ -20,6 +20,8 @@ Add `ignitix` and import its install-media module:
   inputs = {
     flake-parts.url = "github:hercules-ci/flake-parts";
     ignitix.url = "git+https://github.com/caniko/ignitix.git";
+    nixpkgs.follows = "ignitix/nixpkgs";
+    nixos-anywhere.follows = "ignitix/nixos-anywhere";
   };
 
   outputs = inputs:
