@@ -22,16 +22,20 @@ Host-first wrappers:
 without evaluating a consumer flake):
 
 ```bash
-nix run github:caniko/ignitix#ignitix-bootmedia -- install --flake /path/to/consumer usb my-host --build-on split
+cd /path/to/consumer
+nix run github:caniko/ignitix#ignitix-bootmedia -- install usb my-host --build-on split
 nix run github:caniko/ignitix#ignitix-bootmedia -- diagnose --flake /path/to/consumer usb my-host --no-mount --json > report.json
 nix run github:caniko/ignitix#ignitix-bootmedia -- report report.json
 ```
 
-`--flake` defaults to the current directory. `install` forwards arguments after
-`--` to `nixos-anywhere`. Diagnosis mounts the installed system by default;
-`--no-mount` probes only live media. `report -` reads stdin. `diagnose` and
-`report` accept `--json`. `diagnose` preserves the collector's exit status even
-when it prints a valid failure report.
+`--flake` defaults to the current directory. Run `install` from the consumer
+flake checkout directory (omitting `--flake` or passing `--flake .`), because
+the generated install wrapper resolves `.#install-<media>` in the caller's
+working directory. `install` forwards arguments after `--` to `nixos-anywhere`.
+Diagnosis mounts the installed system by default; `--no-mount` probes only live
+media. `report -` reads stdin. `diagnose` and `report` accept `--json`.
+`diagnose` preserves the collector's exit status even when it prints a valid
+failure report.
 
 For local path or `path:` flakes, automatic relative hardware-report paths
 resolve under the flake directory. For other flake references, relative report
@@ -40,8 +44,8 @@ always resolve under the caller's directory.
 
 ## Routes
 
-Named routes (`lan`, `usb`, `vpn`, etc.) resolve hosts from explicit route
-data, media endpoints, or downstream host metadata.
+Each named route (`lan`, `usb`, `vpn`, etc.) selects a media endpoint
+(`mediaEndpoint`) or a field in downstream host metadata (`hostField`).
 
 ## Verified bootstrap identity
 
@@ -65,9 +69,11 @@ policy against later conflicts using the real argument parser and `ssh -G`.
 Pinning fails closed if kexec changes the server key. Test continuity with your
 installer before relying on unattended installs.
 
-After install: read and enroll the runtime key over verified bootstrap SSH,
-rekey runtime secrets, install the refreshed generation, and verify recovery
-before rebooting. A null bootstrap key keeps legacy first-install policy.
+Because the default installer phases include `reboot`, omit `reboot` from the
+initial phases when finishing setup over verified bootstrap SSH: install without
+rebooting, read and enroll the runtime key over verified bootstrap SSH, rekey
+runtime secrets, install the refreshed generation, verify recovery, and then
+reboot explicitly. A null bootstrap key keeps legacy first-install policy.
 
 `flakeAttr` accepts any `nixosConfigurations` entry, including a cross-build
 for the same host on a faster native builder. The selected configuration must
@@ -111,4 +117,4 @@ helper path `/run/current-system/sw/bin/ignitix-unlock-luks`. The remote helper
 runs preflight checks and reads credentials from stdin (it never prompts); the
 local client prompts only after the remote preflight confirms Secure Boot is
 enabled in user mode, a pcrlock policy is present, the UUID names a LUKS2 block
-device with a password slot, and no TPM token is already enrolled.
+device with a password slot, and no `systemd-tpm2` token is already enrolled.
