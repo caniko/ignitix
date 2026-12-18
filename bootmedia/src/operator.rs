@@ -25,6 +25,19 @@ pub fn diagnose(
     flake: Option<&str>,
     args: &[String],
 ) -> Result<Output> {
+    diagnose_command(route, host, no_mount, flake, args)
+        .current_dir(root)
+        .output()
+        .context("failed to spawn nix")
+}
+
+fn diagnose_command(
+    route: &str,
+    host: &str,
+    no_mount: bool,
+    flake: Option<&str>,
+    args: &[String],
+) -> Command {
     let mut argv = app_args(App::Diagnose, route, host, Vec::new());
     if no_mount {
         argv.push("--no-mount".into());
@@ -33,15 +46,10 @@ pub fn diagnose(
         argv.push("--flake".into());
         argv.push(flake.into());
     }
-    if !args.is_empty() {
-        argv.push("--".into());
-        argv.extend(args.iter().cloned());
-    }
-    Command::new("nix")
-        .current_dir(root)
-        .args(argv)
-        .output()
-        .context("failed to spawn nix")
+    // disk-diagnose accepts wrapper options, not a second passthrough separator.
+    let mut command = Command::new("nix");
+    command.args(argv).args(args);
+    command
 }
 
 /// Defer reboot until the caller has enrolled and verified the installed host key.
@@ -187,6 +195,27 @@ pub fn extract_last_json_object(stdout: &[u8]) -> Option<&[u8]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn diagnosis_passes_wrapper_options_after_the_host() {
+        let args = ["--build-on".into(), "local".into(), "--with-smount".into()];
+        let command = diagnose_command("lan", "board", false, Some(".#board"), &args);
+        assert_eq!(
+            command.get_args().collect::<Vec<_>>(),
+            [
+                "run",
+                ".#disk-diagnose",
+                "--",
+                "lan",
+                "board",
+                "--flake",
+                ".#board",
+                "--build-on",
+                "local",
+                "--with-smount",
+            ]
+        );
+    }
 
     #[test]
     fn repeated_phase_options_cannot_reboot_before_enrollment() {

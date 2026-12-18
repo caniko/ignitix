@@ -1,4 +1,5 @@
 //! Resolve a target, media name or package, then flash a verified whole disk.
+use crate::target::select_key;
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -7,15 +8,29 @@ use std::process::Command;
 /// Keep evaluation admission and result-link ownership with the caller.
 pub fn build_image(
     requested: &str,
-    mut eval: impl FnMut(&str) -> Result<Option<String>>,
+    mut eval: impl FnMut(&[&str]) -> Result<Option<String>>,
     build: impl FnOnce(&str, &str, &str) -> Result<PathBuf>,
 ) -> Result<PathBuf> {
-    let target = eval(&format!("installTargetsResolved.{requested}.media"))?;
+    let mut lookup = |table: &str, name: &str, field: &str| {
+        let select = format!("targets: {}.{field}", select_key(name)?);
+        eval(&["eval", "--raw", "--apply", &select, table])
+    };
+    let target = lookup(".#installTargetsResolved", requested, "media")?;
     let media = target.as_deref().unwrap_or(requested);
-    let resolved = eval(&format!("installMediaResolved.{media}.packageName"))?;
+    let resolved = lookup(".#installMediaResolved", media, "packageName")?;
     let package = resolved.as_deref().unwrap_or(media);
-    let output = build(media, package, &format!(".#packages.{{system}}.{package}"))?;
+    let output = build(media, package, &package_attr(package)?)?;
     find_image(&output)
+}
+
+fn package_attr(package: &str) -> Result<String> {
+    // Nix's installable parser splits on dots outside quotes. Unlike a Nix
+    // expression this grammar cannot encode a literal quote in a segment.
+    ensure!(
+        !package.contains(['"', '^']) && !package.contains("{system}"),
+        "invalid package attribute {package:?}"
+    );
+    Ok(format!(".#packages.{{system}}.\"{package}\""))
 }
 
 /// Find the first image artefact under `<out_path>/sd-image` or `<out_path>/iso`.
@@ -188,6 +203,19 @@ pub fn flash(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn image_keys_do_not_select_nested_attributes() {
+        assert_eq!(
+            select_key("test.server").unwrap(),
+            r#"(builtins.getAttr (builtins.fromJSON "\"test.server\"") targets)"#
+        );
+        assert_eq!(
+            package_attr("usb.v2").unwrap(),
+            ".#packages.{system}.\"usb.v2\""
+        );
+        assert!(package_attr("usb\".other").is_err());
+    }
 
     #[test]
     fn nested_mapper_mounts_prevent_overwriting_a_busy_disk() {

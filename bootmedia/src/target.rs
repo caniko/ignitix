@@ -38,6 +38,15 @@ pub fn resolve(flake: &str, host: &str) -> Result<InstallTarget> {
     })
 }
 
+// Select one exact attribute, even for names containing dots or quotes.
+pub(crate) fn select_key(name: &str) -> Result<String> {
+    let json = serde_json::to_string(name)?;
+    let literal = serde_json::to_string(&json)?.replace("${", "\\${");
+    Ok(format!(
+        "(builtins.getAttr (builtins.fromJSON {literal}) targets)"
+    ))
+}
+
 /// The caller may admit evaluations through its own resource scheduler.
 pub fn resolve_with(
     flake: &str,
@@ -45,10 +54,7 @@ pub fn resolve_with(
     eval: impl FnOnce(&[&str]) -> Result<String>,
 ) -> Result<InstallTarget> {
     validate_flake(flake)?;
-    // Select one exact attribute, even for names containing dots or quotes.
-    let name = serde_json::to_string(host)?;
-    let nix_string = serde_json::to_string(&name)?.replace("${", "\\${");
-    let select = format!("targets: builtins.getAttr (builtins.fromJSON {nix_string}) targets");
+    let select = format!("targets: {}", select_key(host)?);
     let output = eval(&[
         "eval",
         "--json",
