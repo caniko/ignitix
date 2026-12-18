@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_at": "2026-05-12T10:15:00Z",
   "tool": { "name": "disk-diagnose", "version": "0.1.0" },
-  "target": { "host": "thething", "route": "otg" },
+  "target": { "host": "board", "route": "otg" },
   "context": { "mode": "mounted", "mounted_system_root": "/mnt" },
   "bootmedia": {
     "kernel": { "ok": true, "release": "6.12.31", "vermagic": "6.12.31 SMP" }
@@ -45,7 +45,7 @@
     "system_profile": {
       "ok": true,
       "link": "/mnt/nix/var/nix/profiles/system",
-      "target": "/nix/store/bbbbbbbb-nixos-system-thething"
+      "target": "/nix/store/bbbbbbbb-nixos-system-board"
     }
   },
   "live": {

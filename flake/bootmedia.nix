@@ -11,7 +11,7 @@
     commonArgs = {
       inherit src;
       pname = "ignitix-bootmedia";
-      version = "0.1.0";
+      version = "0.2.0";
       strictDeps = true;
       cargoExtraArgs = "--locked -p ignitix-bootmedia";
     };
