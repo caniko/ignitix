@@ -1,3 +1,5 @@
+primary_package = "ignitix-bootmedia"
+
 [ci]
 provider = "actions"
 platform = "github"
@@ -6,6 +8,8 @@ runner = "ubuntu-24.04"
 all_features = false
 workspace = true
 workspace_strategy = "aggregate"
+publish_crates = true
+publish_strategy = "coordinated"
 push_branches = ["trunk", "simit/update/**"]
 nix_setup_action_ref = "751ec29e4752c31f3c989d11f193482c177dd687"
 
