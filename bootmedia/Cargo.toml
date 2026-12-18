@@ -1,6 +1,9 @@
 [package]
 name = "ignitix-bootmedia"
-version = "0.1.0"
+version = "0.2.0"
+description = "Resolve NixOS install targets, build and flash media, operate installers and diagnose disks"
+repository = "https://github.com/caniko/ignitix"
+readme = "../README.md"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT OR Apache-2.0"

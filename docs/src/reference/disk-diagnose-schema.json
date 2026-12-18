@@ -6,7 +6,7 @@
     "version": "0.1.0"
   },
   "target": {
-    "host": "thething",
+    "host": "board",
     "route": "otg"
   },
   "context": {
@@ -74,7 +74,7 @@
     "system_profile": {
       "ok": true,
       "link": "/mnt/nix/var/nix/profiles/system",
-      "target": "/nix/store/bbbbbbbb-nixos-system-thething-26.05.20260512"
+      "target": "/nix/store/bbbbbbbb-nixos-system-board-26.05.20260512"
     }
   },
   "live": {

@@ -49,6 +49,4 @@ alongside the existing ROCKPro64 entry.
 
 ## Place in the fleet
 
-Canix declares Ignitix as a flake input and lists it among the registry input
-names in `root/modules/config/nix.nix`, so registry-aware install flows can
-resolve it.
+Consumers can register Ignitix as a flake input and expose it in the Nix registry for install flows.

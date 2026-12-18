@@ -4,7 +4,10 @@ platform = "github"
 runtime = "nix"
 runner = "ubuntu-24.04"
 all_features = false
-qualified_by = "caniko/fleet"
+workspace = true
+workspace_strategy = "aggregate"
+push_branches = ["trunk", "simit/update/**"]
+nix_setup_action_ref = "751ec29e4752c31f3c989d11f193482c177dd687"
 
 [ci.pages]
 repo = "caniko/ignitix"
