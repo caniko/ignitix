@@ -12,7 +12,6 @@
     };
 
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    treefmt-nix.follows = "bootswain/harbor-rs/treefmt-nix";
     nixos-anywhere.url = "github:nix-community/nixos-anywhere";
 
     nixos-hardware.url = "github:NixOS/nixos-hardware";
@@ -25,6 +24,8 @@
       url = "git+https://github.com/caniko/plinth.git?ref=refs/heads/trunk";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    "treefmt-nix"."url" = "github:numtide/treefmt-nix";
+    "treefmt-nix"."inputs"."nixpkgs"."follows" = "nixpkgs";
   };
 
   outputs = inputs:
